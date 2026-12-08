@@ -1,0 +1,94 @@
+-- LocalScript dentro de AdvantagesGui
+-- Controla a janela e a vantagem de Speed
+
+-- Serviços que vamos usar
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+-- Pega os objetos da interface
+local gui = script.Parent
+local openButton = gui:WaitForChild("OpenButton")
+local mainWindow = gui:WaitForChild("MainWindow")
+local topBar = mainWindow:WaitForChild("TopBar")
+local closeButton = topBar:WaitForChild("CloseButton")
+local advantagesList = mainWindow:WaitForChild("AdvantagesList")
+local speedButton = advantagesList:WaitForChild("SpeedButton")
+
+-- Variáveis para controlar o arrastar da janela
+local dragging = false
+local startMousePosition = nil
+local startWindowPosition = nil
+
+-- Guarda se a Speed está ligada ou desligada
+local speedEnabled = false
+
+-- Função para abrir e fechar a janela
+local function toggleWindow()
+	mainWindow.Visible = not mainWindow.Visible
+end
+
+-- Quando clicar no botão de abrir, abre ou fecha
+openButton.MouseButton1Click:Connect(toggleWindow)
+
+-- Quando clicar no X, fecha a janela
+closeButton.MouseButton1Click:Connect(function()
+	mainWindow.Visible = false
+end)
+
+-- Começa a arrastar quando segurar na barra de cima
+topBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		startMousePosition = input.Position
+		startWindowPosition = mainWindow.Position
+	end
+end)
+
+-- Para de arrastar quando soltar
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- Move a janela enquanto arrasta
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		-- Calcula quanto o mouse andou
+		local delta = input.Position - startMousePosition
+		-- Aplica essa diferença na posição da janela
+		mainWindow.Position = UDim2.new(
+			startWindowPosition.X.Scale,
+			startWindowPosition.X.Offset + delta.X,
+			startWindowPosition.Y.Scale,
+			startWindowPosition.Y.Offset + delta.Y
+		)
+	end
+end)
+
+-- Quando clicar no botão de Speed
+speedButton.MouseButton1Click:Connect(function()
+	-- Pega o personagem do jogador
+	local player = Players.LocalPlayer
+	local character = player.Character
+	if not character then return end
+
+	-- Pega o Humanoid, que controla a velocidade
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	-- Inverte o estado: se estava ligado, desliga. Se estava desligado, liga.
+	speedEnabled = not speedEnabled
+
+	if speedEnabled then
+		-- Liga a vantagem
+		humanoid.WalkSpeed = 50
+		speedButton.Text = "Speed: ON"
+		speedButton.BackgroundColor3 = Color3.fromRGB(0, 170, 90)
+	else
+		-- Desliga e volta ao valor normal do Roblox
+		humanoid.WalkSpeed = 16
+		speedButton.Text = "Speed: OFF"
+		speedButton.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+	end
+end)
